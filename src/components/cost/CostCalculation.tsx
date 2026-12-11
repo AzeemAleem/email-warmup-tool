@@ -1880,7 +1880,7 @@ export function CostCalculation({
             title="Labor"
             item={laborItem}
             quantity={quantity}
-            autoLabel={`Equals greyboard (${formatPkrTotal(Number(laborItem.meta?.greyboardTotal ?? laborItem.total))})`}
+            autoLabel={`Qty tier ${String(laborItem.meta?.tierLabel ?? "")}: ${formatPkrTotal(Number(laborItem.meta?.automaticTotal ?? laborItem.total))}`}
             override={labor.override}
             manualRaw={labor.manualRaw}
             onOverrideChange={labor.onOverrideChange}

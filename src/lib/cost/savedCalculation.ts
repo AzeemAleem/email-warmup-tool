@@ -35,7 +35,12 @@ export interface SavedCalculationResponse {
     id: string;
     name: string;
     clientId: string;
-    client: { id: string; name: string; email: string | null };
+    client: {
+      id: string;
+      name: string;
+      email: string | null;
+      phone: string | null;
+    };
   };
 }
 
@@ -46,6 +51,7 @@ export function editMetaFromSaved(
     clientId: calc.project.clientId,
     clientName: calc.project.client.name,
     clientEmail: calc.project.client.email,
+    clientPhone: calc.project.client.phone ?? null,
     projectId: calc.project.id,
     projectName: calc.project.name,
   };

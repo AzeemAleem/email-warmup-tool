@@ -832,15 +832,37 @@ assert.equal(
 }
 
 {
-  const labor = runCostEngine(open12x27, 200, DEFAULT_COST_CONFIG, {
-    paperType: "art",
-    artSheet: sheet30x40,
-    laborEnabled: true,
-  });
-  assert.ok(labor);
-  const gb = labor!.items.find((i) => i.id === "greyboard")!.total;
-  assert.equal(labor!.items.find((i) => i.id === "labor")!.total, gb);
-  assert.equal(gb, 25084);
+  // Qty-tiered fixed labor (no longer equals greyboard)
+  const cases: [number, number][] = [
+    [100, 25000],
+    [101, 40000],
+    [200, 40000],
+    [201, 50000],
+    [250, 50000],
+    [251, 60000],
+    [300, 60000],
+    [301, 80000],
+    [400, 80000],
+    [401, 100000],
+    [500, 100000],
+    [501, 120000],
+    [600, 120000],
+    [601, 140000],
+    [700, 140000],
+  ];
+  for (const [qty, expected] of cases) {
+    const labor = runCostEngine(open12x27, qty, DEFAULT_COST_CONFIG, {
+      paperType: "art",
+      artSheet: sheet30x40,
+      laborEnabled: true,
+    });
+    assert.ok(labor, `labor engine qty=${qty}`);
+    assert.equal(
+      labor!.items.find((i) => i.id === "labor")!.total,
+      expected,
+      `labor qty=${qty}`,
+    );
+  }
 
   const laborOverride = runCostEngine(open12x27, 200, DEFAULT_COST_CONFIG, {
     paperType: "art",

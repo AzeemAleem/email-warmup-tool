@@ -29,8 +29,10 @@ export function useCostTotals(
   const productionPkr = roundMoney(result.grandTotal - shippingPkr);
   const withoutProfitPkr = result.grandTotal;
   const withProfitPkr = roundMoney(withoutProfitPkr * ratio);
+  const profitPkr = roundMoney(withProfitPkr - withoutProfitPkr);
   const withoutProfitUsd = pkrToUsd(withoutProfitPkr, usdRate);
   const withProfitUsd = pkrToUsd(withProfitPkr, usdRate);
+  const profitUsd = pkrToUsd(profitPkr, usdRate);
   const productionUsd = pkrToUsd(productionPkr, usdRate);
   const shippingUsd = pkrToUsd(shippingPkr, usdRate);
   const qty = quantity != null && quantity >= 1 ? quantity : null;
@@ -54,8 +56,10 @@ export function useCostTotals(
     shippingUsd,
     withoutProfitPkr,
     withProfitPkr,
+    profitPkr,
     withoutProfitUsd,
     withProfitUsd,
+    profitUsd,
     perUnitWithoutPkr,
     perUnitWithPkr,
     perUnitWithoutUsd,
@@ -127,6 +131,9 @@ export function CostTotalsSummary({
           >
             Selling (×{t.ratio}): {formatPkrTotal(t.withProfitPkr)}
           </p>
+          <p className="mt-1 text-sm font-semibold text-emerald-300/90 tabular-nums">
+            Profit: {formatPkrTotal(t.profitPkr)}
+          </p>
         </div>
 
         <div className={compact ? "space-y-1" : "sm:text-right space-y-0.5"}>
@@ -163,6 +170,9 @@ export function CostTotalsSummary({
             <p className="text-sm font-semibold text-foreground tabular-nums mt-0.5">
               Selling:{" "}
               {t.withProfitUsd != null ? formatUsd(t.withProfitUsd) : "—"}
+            </p>
+            <p className="text-sm font-semibold text-emerald-300/90 tabular-nums mt-0.5">
+              Profit: {t.profitUsd != null ? formatUsd(t.profitUsd) : "—"}
             </p>
           </div>
           <div>
@@ -219,6 +229,10 @@ export function CostTotalsStickyBar({
             {t.withProfitUsd != null
               ? ` · ${formatUsd(t.withProfitUsd)}`
               : ""}
+          </p>
+          <p className="text-xs text-emerald-400/90 tabular-nums">
+            Profit {formatPkrTotal(t.profitPkr)}
+            {t.profitUsd != null ? ` · ${formatUsd(t.profitUsd)}` : ""}
           </p>
         </div>
         <div className="text-right shrink-0">

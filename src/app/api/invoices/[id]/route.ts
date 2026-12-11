@@ -77,7 +77,7 @@ export async function GET(
             id: true,
             name: true,
             clientId: true,
-            client: { select: { id: true, name: true, email: true } },
+            client: { select: { id: true, name: true, email: true, phone: true } },
           },
         },
       },

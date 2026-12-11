@@ -100,6 +100,7 @@ export const INVOICE_CHECKLIST_GROUPS: InvoiceChecklistGroup[] = [
     label: "Insert",
     items: [
       { id: "cardinsert", label: "Cardboard insert", boldPrefix: "Insert:", text: "Custom black cardboard insert for secure product placement" },
+      { id: "rigidboard", label: "Rigid Board insert", boldPrefix: "Insert:", text: "Custom rigid board insert for secure product placement and structure" },
       { id: "evafoam", label: "EVA foam insert", boldPrefix: "Insert:", text: "Custom-cut black EVA foam insert for product protection" },
       { id: "velvetfoam", label: "Foam + velvet covering", boldPrefix: "Insert:", text: "Custom foam insert with premium velvet covering" },
       { id: "pulpinsert", label: "Pulp-molded insert", boldPrefix: "Insert:", text: "Custom pulp-molded protective insert" },

@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import {
   ProjectPicker,
+  clientContactLine,
   type ProjectSelection,
 } from "@/components/project/ProjectPicker";
 import Link from "next/link";
@@ -431,7 +432,12 @@ function InvoiceGeneratorForm() {
           id: string;
           name: string;
           clientId: string;
-          client: { id: string; name: string; email: string | null };
+          client: {
+            id: string;
+            name: string;
+            email: string | null;
+            phone: string | null;
+          };
         } | null;
       };
       applyPayload(data.payload);
@@ -441,9 +447,18 @@ function InvoiceGeneratorForm() {
           clientId: data.project.clientId,
           clientName: data.project.client.name,
           clientEmail: data.project.client.email,
+          clientPhone: data.project.client.phone,
           projectId: data.project.id,
           projectName: data.project.name,
         });
+        // Prefer email; if missing, put phone into the contact field on the invoice
+        const contact = clientContactLine(
+          data.project.client.email,
+          data.project.client.phone,
+        );
+        if (contact && !data.payload.clientEmail?.trim()) {
+          setClientEmail(contact);
+        }
       } else {
         setLinkedProject(null);
       }
@@ -577,7 +592,9 @@ function InvoiceGeneratorForm() {
               setLinkedProject(sel);
               if (sel) {
                 setClientName(sel.clientName);
-                setClientEmail(sel.clientEmail?.trim() || "");
+                setClientEmail(
+                  clientContactLine(sel.clientEmail, sel.clientPhone),
+                );
               }
             }}
             placeholder="Search and select a project (optional)…"
@@ -594,9 +611,19 @@ function InvoiceGeneratorForm() {
                 placeholder="e.g. Alex Johnson" className={inputCls} />
             </div>
             <div>
-              <label className="block text-xs text-gray-400 mb-1.5">Client Email</label>
-              <input type="email" value={clientEmail} onChange={(e) => setClientEmail(e.target.value)}
-                placeholder="e.g. client@example.com" className={inputCls} />
+              <label className="block text-xs text-gray-400 mb-1.5">
+                Client Email / Phone
+              </label>
+              <input
+                type="text"
+                value={clientEmail}
+                onChange={(e) => setClientEmail(e.target.value)}
+                placeholder="Email, or phone if no email"
+                className={inputCls}
+              />
+              <p className="mt-1 text-[10px] text-gray-600">
+                Uses email when available; otherwise phone from the linked client.
+              </p>
             </div>
           </div>
         </Card>

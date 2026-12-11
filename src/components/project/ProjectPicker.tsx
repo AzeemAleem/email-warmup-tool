@@ -21,6 +21,7 @@ export interface PickerClient {
   id: string;
   name: string;
   email: string | null;
+  phone: string | null;
   projects: PickerProject[];
 }
 
@@ -28,8 +29,20 @@ export interface ProjectSelection {
   clientId: string;
   clientName: string;
   clientEmail: string | null;
+  /** Phone used on invoices when email is missing */
+  clientPhone: string | null;
   projectId: string;
   projectName: string;
+}
+
+/** Prefer email; fall back to phone for invoice / contact line. */
+export function clientContactLine(
+  email: string | null | undefined,
+  phone: string | null | undefined,
+): string {
+  const e = email?.trim() ?? "";
+  if (e) return e;
+  return phone?.trim() ?? "";
 }
 
 // ─── Hook: load clients ───────────────────────────────────────────────────────
@@ -47,6 +60,8 @@ export function useClientList() {
         const list = Array.isArray(data)
           ? data.map((c) => ({
               ...c,
+              email: c.email ?? null,
+              phone: c.phone ?? null,
               projects: Array.isArray(c.projects) ? c.projects : [],
             }))
           : [];
@@ -85,31 +100,39 @@ export function ProjectPicker({
   }, [value?.clientId, value?.projectId]);
 
   const filteredClients = useMemo(() => {
-    const q = search.toLowerCase();
+    const q = search.trim().toLowerCase();
     if (!q) return clients;
     return clients
       .map((c) => {
         const projects = c.projects ?? [];
+        const nameHit =
+          c.name.toLowerCase().includes(q) ||
+          (c.email?.toLowerCase().includes(q) ?? false) ||
+          (c.phone?.toLowerCase().includes(q) ?? false);
+        // If the client itself matches search, keep all their projects.
+        // Only filter projects when matching by project name alone.
         return {
           ...c,
-          projects: projects.filter((p) =>
-            p.name.toLowerCase().includes(q),
-          ),
+          projects: nameHit
+            ? projects
+            : projects.filter((p) => p.name.toLowerCase().includes(q)),
         };
       })
       .filter(
         (c) =>
-          c.name.toLowerCase().includes(q) || (c.projects?.length ?? 0) > 0,
+          c.name.toLowerCase().includes(q) ||
+          (c.email?.toLowerCase().includes(q) ?? false) ||
+          (c.phone?.toLowerCase().includes(q) ?? false) ||
+          (c.projects?.length ?? 0) > 0,
       );
   }, [clients, search]);
-
-  const selectedClient = clients.find((c) => c.id === selectedClientId);
 
   function selectProject(client: PickerClient, project: PickerProject) {
     onChange({
       clientId: client.id,
       clientName: client.name,
       clientEmail: client.email ?? null,
+      clientPhone: client.phone ?? null,
       projectId: project.id,
       projectName: project.name,
     });
