@@ -203,7 +203,7 @@ function RigidBoxCalculatorForm() {
   );
   const [quantityRaw, setQuantityRaw] = useState("");
   const [quantityTouched, setQuantityTouched] = useState(false);
-  const [profitRatioRaw, setProfitRatioRaw] = useState("");
+  const [profitRatioRaw, setProfitRatioRaw] = useState("1.5");
   const [extraRaw, setExtraRaw] = useState("");
   const [clientName, setClientName] = useState("");
   const [artSheetsOverride, setArtSheetsOverride] = useState(false);
@@ -306,7 +306,7 @@ function RigidBoxCalculatorForm() {
         setQuantityRaw(snapStr(snap.quantity));
         setQuantityTouched(true);
         const ratio = snapNum(snap.profitRatio);
-        setProfitRatioRaw(ratio != null ? String(ratio) : "");
+        setProfitRatioRaw(ratio != null ? String(ratio) : "1.5");
         setClientName(snapStr(snap.clientName));
         setExtraRaw(restoreExtraRaw(snap));
 
@@ -783,7 +783,7 @@ function RigidBoxCalculatorForm() {
     );
     setQuantityRaw("");
     setQuantityTouched(false);
-    setProfitRatioRaw("");
+    setProfitRatioRaw("1.5");
     setExtraRaw("");
     setClientName("");
     setArtSheetsOverride(false);
@@ -1258,7 +1258,7 @@ function RigidBoxCalculatorForm() {
               className={inputCls(false)}
             />
             <p className="mt-1 text-[11px] text-gray-600">
-              1.5 = +50%, 2 = +100%. Empty = no markup (×1)
+              Default 1.5 (+50%). 2 = +100%. Empty = no markup (×1)
             </p>
           </div>
           <div>
