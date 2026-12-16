@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAuth } from "@/lib/session";
+import { resolveClientCompany } from "@/lib/clientCompany";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +11,7 @@ const CreateClientSchema = z.object({
   name: z.string().min(1, "Name is required").max(200),
   email: z.string().email().optional().or(z.literal("")),
   phone: z.string().max(50).optional().or(z.literal("")),
+  company: z.string().max(200).optional().or(z.literal("")),
   notes: z.string().max(2000).optional().or(z.literal("")),
 });
 
@@ -21,7 +23,14 @@ export async function GET() {
       include: {
         projects: {
           orderBy: { updatedAt: "desc" },
-          select: { id: true, name: true, status: true, dealType: true },
+          select: {
+            id: true,
+            name: true,
+            status: true,
+            dealType: true,
+            sizeText: true,
+            requirements: true,
+          },
         },
         _count: { select: { projects: true } },
       },
@@ -44,12 +53,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { name, email, phone, notes } = parsed.data;
+    const { name, email, phone, company, notes } = parsed.data;
+    const emailNorm = email?.trim() || null;
+    // Blank company → infer from work email domain (e.g. @sendoso.com → Sendoso)
+    const companyNorm = resolveClientCompany({
+      company,
+      email: emailNorm,
+    });
     const client = await prisma.client.create({
       data: {
         name: name.trim(),
-        email: email?.trim() || null,
+        email: emailNorm,
         phone: phone?.trim() || null,
+        company: companyNorm,
         notes: notes?.trim() || null,
       },
     });

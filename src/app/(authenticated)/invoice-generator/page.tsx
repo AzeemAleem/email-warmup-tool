@@ -6,6 +6,8 @@ import {
   clientContactLine,
   type ProjectSelection,
 } from "@/components/project/ProjectPicker";
+import { ProjectSizeInput } from "@/components/project/ProjectSizeInput";
+import { formatProjectSize } from "@/lib/projectSize";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -132,7 +134,9 @@ function InvoiceGeneratorForm() {
   const [orderTitle, setOrderTitle] = useState("");
 
   // Custom bullet text fields
-  const [sizeText,     setSizeText]     = useState('12" × 9" × 3" inches');
+  const [sizeText, setSizeText] = useState(
+    () => formatProjectSize(12, 9, 3, "in") ?? "12 × 9 × 3 inches",
+  );
   const [styleText,    setStyleText]    = useState("");
   const [colorText,    setColorText]    = useState("");
   const [brandingText, setBrandingText] = useState("");
@@ -371,7 +375,7 @@ function InvoiceGeneratorForm() {
     setClientName("");
     setClientEmail("");
     setOrderTitle("");
-    setSizeText('12" × 9" × 3" inches');
+    setSizeText(formatProjectSize(12, 9, 3, "in") ?? "12 × 9 × 3 inches");
     setStyleText("");
     setColorText("");
     setBrandingText("");
@@ -432,6 +436,7 @@ function InvoiceGeneratorForm() {
           id: string;
           name: string;
           clientId: string;
+          sizeText?: string | null;
           client: {
             id: string;
             name: string;
@@ -450,6 +455,7 @@ function InvoiceGeneratorForm() {
           clientPhone: data.project.client.phone,
           projectId: data.project.id,
           projectName: data.project.name,
+          sizeText: data.project.sizeText ?? null,
         });
         // Prefer email; if missing, put phone into the contact field on the invoice
         const contact = clientContactLine(
@@ -458,6 +464,12 @@ function InvoiceGeneratorForm() {
         );
         if (contact && !data.payload.clientEmail?.trim()) {
           setClientEmail(contact);
+        }
+        if (
+          data.project.sizeText?.trim() &&
+          !data.payload.sizeText?.trim()
+        ) {
+          setSizeText(data.project.sizeText.trim());
         }
       } else {
         setLinkedProject(null);
@@ -595,6 +607,9 @@ function InvoiceGeneratorForm() {
                 setClientEmail(
                   clientContactLine(sel.clientEmail, sel.clientPhone),
                 );
+                if (sel.sizeText?.trim()) {
+                  setSizeText(sel.sizeText.trim());
+                }
               }
             }}
             placeholder="Search and select a project (optional)…"
@@ -641,9 +656,17 @@ function InvoiceGeneratorForm() {
           <h2 className="text-sm font-semibold text-foreground mb-1">Custom Description Fields</h2>
           <p className="text-xs text-gray-500 mb-4">Filled fields appear as the first bullets in the PDF.</p>
           <div className="space-y-3">
+            <div>
+              <label className="block text-xs mb-1.5">
+                <span className="font-semibold text-pacify-gold/90">Size:</span>{" "}
+                <span className="text-gray-400">
+                  L × W × H (auto from linked project)
+                </span>
+              </label>
+              <ProjectSizeInput value={sizeText} onChange={setSizeText} />
+            </div>
             {([
               { label: "Box Style",        value: styleText,    set: setStyleText,    prefix: "Box Style:", placeholder: "e.g. Custom self-locking mailer box for beverage takeaway sets" },
-              { label: "Size",             value: sizeText,     set: setSizeText,     prefix: "Size:",      placeholder: 'e.g. 12" × 9" × 3" inches' },
               { label: "Exterior / Color", value: colorText,    set: setColorText,    prefix: "Exterior:",  placeholder: "e.g. Pantone Digicel Red premium wrapped finish" },
               { label: "Branding Detail",  value: brandingText, set: setBrandingText, prefix: "Branding:",  placeholder: "e.g. Black packaging with white logo and red dot design" },
             ] as const).map(({ label, value, set, prefix, placeholder }) => (

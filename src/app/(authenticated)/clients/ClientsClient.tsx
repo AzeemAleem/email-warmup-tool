@@ -12,9 +12,11 @@ import {
   PencilSquareIcon,
   TrashIcon,
   XMarkIcon,
+  BuildingOffice2Icon,
 } from "@heroicons/react/24/outline";
 import { clsx } from "clsx";
 import { ClientDealBadge } from "@/components/project/DealTypeBadge";
+import { companyFromEmail } from "@/lib/clientCompany";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -23,6 +25,7 @@ export interface ClientRow {
   name: string;
   email: string | null;
   phone: string | null;
+  company: string | null;
   notes: string | null;
   createdAt: string;
   _count: { projects: number };
@@ -30,6 +33,9 @@ export interface ClientRow {
   hasWon?: boolean;
   projects?: { id: string; dealType?: string }[];
 }
+
+const COMPANY_FILTER_ALL = "All";
+const COMPANY_FILTER_NONE = "__none__";
 
 // ─── Status badge ─────────────────────────────────────────────────────────────
 
@@ -131,6 +137,7 @@ interface ClientFormState {
   name: string;
   email: string;
   phone: string;
+  company: string;
   notes: string;
 }
 
@@ -148,11 +155,22 @@ function ClientForm({
   error?: string;
 }) {
   const [form, setForm] = useState<ClientFormState>(
-    initial ?? { name: "", email: "", phone: "", notes: "" },
+    initial ?? { name: "", email: "", phone: "", company: "", notes: "" },
   );
+  const [companyTouched, setCompanyTouched] = useState(Boolean(initial?.company));
 
   function set(key: keyof ClientFormState) {
     return (v: string) => setForm((f) => ({ ...f, [key]: v }));
+  }
+
+  function setEmail(v: string) {
+    setForm((f) => {
+      const next = { ...f, email: v };
+      if (!companyTouched) {
+        next.company = companyFromEmail(v) ?? "";
+      }
+      return next;
+    });
   }
 
   return (
@@ -170,7 +188,7 @@ function ClientForm({
           <Input
             type="email"
             value={form.email}
-            onChange={set("email")}
+            onChange={setEmail}
             placeholder="client@example.com"
           />
         </Field>
@@ -178,6 +196,19 @@ function ClientForm({
           <Input value={form.phone} onChange={set("phone")} placeholder="+92 300 0000000" />
         </Field>
       </div>
+      <Field label="Company">
+        <Input
+          value={form.company}
+          onChange={(v) => {
+            setCompanyTouched(true);
+            set("company")(v);
+          }}
+          placeholder="e.g. Sendoso (auto from work email)"
+        />
+        <p className="text-[11px] text-gray-600 mt-1">
+          Work domains fill this automatically; personal emails stay blank.
+        </p>
+      </Field>
       <Field label="Notes">
         <Textarea
           value={form.notes}
@@ -293,6 +324,12 @@ function ClientCard({
                 }
               />
             </div>
+            {client.company && (
+              <p className="text-[11px] text-pacify-gold/80 mt-0.5 truncate flex items-center gap-1">
+                <BuildingOffice2Icon className="h-3 w-3 shrink-0" />
+                {client.company}
+              </p>
+            )}
             <p className="text-[11px] text-gray-500 mt-0.5">
               {new Date(client.createdAt).toLocaleDateString("en-US", {
                 year: "numeric",
@@ -360,6 +397,7 @@ export function ClientsClient({ initial }: { initial: ClientRow[] }) {
   const router = useRouter();
   const [clients, setClients] = useState<ClientRow[]>(initial);
   const [search, setSearch] = useState("");
+  const [companyFilter, setCompanyFilter] = useState(COMPANY_FILTER_ALL);
   const [showCreate, setShowCreate] = useState(false);
   const [editTarget, setEditTarget] = useState<ClientRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ClientRow | null>(null);
@@ -368,16 +406,37 @@ export function ClientsClient({ initial }: { initial: ClientRow[] }) {
   const [formError, setFormError] = useState<string | undefined>();
   const [, startTransition] = useTransition();
 
+  const companyOptions = useMemo(() => {
+    const names = new Set<string>();
+    let hasNone = false;
+    for (const c of clients) {
+      const co = c.company?.trim();
+      if (co) names.add(co);
+      else hasNone = true;
+    }
+    return {
+      names: Array.from(names).sort((a, b) => a.localeCompare(b)),
+      hasNone,
+    };
+  }, [clients]);
+
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
-    if (!q) return clients;
-    return clients.filter(
-      (c) =>
+    return clients.filter((c) => {
+      if (companyFilter === COMPANY_FILTER_NONE) {
+        if (c.company?.trim()) return false;
+      } else if (companyFilter !== COMPANY_FILTER_ALL) {
+        if ((c.company ?? "").trim() !== companyFilter) return false;
+      }
+      if (!q) return true;
+      return (
         c.name.toLowerCase().includes(q) ||
         c.email?.toLowerCase().includes(q) ||
-        c.phone?.toLowerCase().includes(q),
-    );
-  }, [clients, search]);
+        c.phone?.toLowerCase().includes(q) ||
+        c.company?.toLowerCase().includes(q)
+      );
+    });
+  }, [clients, search, companyFilter]);
 
   async function handleCreate(data: ClientFormState) {
     setSaving(true);
@@ -390,6 +449,7 @@ export function ClientsClient({ initial }: { initial: ClientRow[] }) {
           name: data.name,
           email: data.email || undefined,
           phone: data.phone || undefined,
+          company: data.company || undefined,
           notes: data.notes || undefined,
         }),
       });
@@ -419,6 +479,7 @@ export function ClientsClient({ initial }: { initial: ClientRow[] }) {
           name: data.name,
           email: data.email || undefined,
           phone: data.phone || undefined,
+          company: data.company,
           notes: data.notes || undefined,
         }),
       });
@@ -471,16 +532,40 @@ export function ClientsClient({ initial }: { initial: ClientRow[] }) {
         </button>
       </div>
 
-      {/* Search */}
-      <div className="relative max-w-sm">
-        <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by name, email or phone…"
-          className="w-full rounded-lg border border-gray-700 bg-gray-800 py-2 pl-9 pr-3 text-sm text-foreground placeholder-gray-500 focus:border-pacify-gold/60 focus:outline-none focus:ring-1 focus:ring-pacify-gold/40"
-        />
+      {/* Search + company filter */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative max-w-sm flex-1 min-w-[200px]">
+          <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by name, email, phone or company…"
+            className="w-full rounded-lg border border-gray-700 bg-gray-800 py-2 pl-9 pr-3 text-sm text-foreground placeholder-gray-500 focus:border-pacify-gold/60 focus:outline-none focus:ring-1 focus:ring-pacify-gold/40"
+          />
+        </div>
+        <div className="flex items-center gap-2">
+          <BuildingOffice2Icon className="h-4 w-4 text-gray-500 shrink-0" />
+          <label htmlFor="company-filter" className="sr-only">
+            Company
+          </label>
+          <select
+            id="company-filter"
+            value={companyFilter}
+            onChange={(e) => setCompanyFilter(e.target.value)}
+            className="rounded-lg border border-gray-700 bg-gray-800 py-2 pl-3 pr-8 text-sm text-foreground focus:border-pacify-gold/60 focus:outline-none focus:ring-1 focus:ring-pacify-gold/40"
+          >
+            <option value={COMPANY_FILTER_ALL}>All</option>
+            {companyOptions.names.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+            {companyOptions.hasNone && (
+              <option value={COMPANY_FILTER_NONE}>No company</option>
+            )}
+          </select>
+        </div>
       </div>
 
       {/* Grid */}
@@ -488,9 +573,11 @@ export function ClientsClient({ initial }: { initial: ClientRow[] }) {
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <UserIcon className="h-10 w-10 text-gray-400 mb-3" />
           <p className="text-sm font-medium text-gray-400">
-            {search ? "No clients match your search." : "No clients yet."}
+            {search || companyFilter !== COMPANY_FILTER_ALL
+              ? "No clients match your filters."
+              : "No clients yet."}
           </p>
-          {!search && (
+          {!search && companyFilter === COMPANY_FILTER_ALL && (
             <p className="text-xs text-gray-600 mt-1">
               Click &ldquo;New client&rdquo; above to add your first one.
             </p>
@@ -513,7 +600,13 @@ export function ClientsClient({ initial }: { initial: ClientRow[] }) {
       {/* Stats bar */}
       {clients.length > 0 && (
         <p className="text-xs text-gray-600">
-          {filtered.length} of {clients.length} client{clients.length !== 1 ? "s" : ""}
+          {filtered.length} of {clients.length} client
+          {clients.length !== 1 ? "s" : ""}
+          {companyFilter !== COMPANY_FILTER_ALL
+            ? companyFilter === COMPANY_FILTER_NONE
+              ? " · no company"
+              : ` · ${companyFilter}`
+            : ""}
           {search ? ` matching "${search}"` : ""}
         </p>
       )}
@@ -538,6 +631,7 @@ export function ClientsClient({ initial }: { initial: ClientRow[] }) {
               name: editTarget.name,
               email: editTarget.email ?? "",
               phone: editTarget.phone ?? "",
+              company: editTarget.company ?? "",
               notes: editTarget.notes ?? "",
             }}
             onSave={handleEdit}

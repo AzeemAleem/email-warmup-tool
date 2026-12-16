@@ -15,6 +15,7 @@ const UpdateProjectSchema = z.object({
   startDate: z.string().optional().or(z.literal("")),
   deadline: z.string().optional().or(z.literal("")),
   shippingAddress: z.string().max(2000).optional().or(z.literal("")),
+  sizeText: z.string().max(500).optional().or(z.literal("")),
   requirements: z.array(z.string()).optional(),
   notes: z.string().max(3000).optional().or(z.literal("")),
 });
@@ -69,6 +70,7 @@ export async function PATCH(
       startDate,
       deadline,
       shippingAddress,
+      sizeText,
       requirements,
       notes,
     } = parsed.data;
@@ -105,6 +107,9 @@ export async function PATCH(
         ...(deadline !== undefined ? { deadline: deadline ? new Date(deadline) : null } : {}),
         ...(shippingAddress !== undefined
           ? { shippingAddress: shippingAddress.trim() || null }
+          : {}),
+        ...(sizeText !== undefined
+          ? { sizeText: sizeText.trim() || null }
           : {}),
         ...(requirements !== undefined
           ? { requirements: requirements.filter((r) => r.trim().length > 0) }

@@ -40,6 +40,7 @@ export default async function ProjectDetailPage({
     startDate: project.startDate ? project.startDate.toISOString() : null,
     deadline: project.deadline ? project.deadline.toISOString() : null,
     shippingAddress: project.shippingAddress ?? null,
+    sizeText: project.sizeText ?? null,
     requirements: Array.isArray(project.requirements)
       ? (project.requirements as string[])
       : [],

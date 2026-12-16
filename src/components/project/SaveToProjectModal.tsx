@@ -24,6 +24,8 @@ export interface SaveToProjectModalProps {
   onClose: () => void;
   /** When set, updates the existing calculation instead of creating a new one. */
   editCalculation?: EditCalculationMeta | null;
+  /** Prefill project when saving a new estimate (e.g. selected on calculator). */
+  defaultProject?: ProjectSelection | null;
 }
 
 // ─── Modal ────────────────────────────────────────────────────────────────────
@@ -33,10 +35,11 @@ export function SaveToProjectModal({
   snapshot,
   onClose,
   editCalculation = null,
+  defaultProject = null,
 }: SaveToProjectModalProps) {
   const isEdit = Boolean(editCalculation?.id);
   const [project, setProject] = useState<ProjectSelection | null>(
-    editCalculation?.project ?? null,
+    editCalculation?.project ?? defaultProject ?? null,
   );
   const [label, setLabel] = useState(editCalculation?.label ?? "");
   const [saving, setSaving] = useState(false);

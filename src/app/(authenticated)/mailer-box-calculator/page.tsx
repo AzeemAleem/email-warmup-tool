@@ -43,6 +43,11 @@ import {
   SaveToProjectModal,
   type EditCalculationMeta,
 } from "@/components/project/SaveToProjectModal";
+import {
+  ProjectPicker,
+  type ProjectSelection,
+} from "@/components/project/ProjectPicker";
+import { parseProjectSize } from "@/lib/projectSize";
 import { buildCalculationCore } from "@/lib/cost/calculationSnapshot";
 import {
   editMetaFromSaved,
@@ -145,6 +150,9 @@ function MailerBoxCalculatorForm() {
   const [profitRatioRaw, setProfitRatioRaw] = useState("1.5");
   const [extraRaw, setExtraRaw] = useState("");
   const [clientName, setClientName] = useState("");
+  const [linkedProject, setLinkedProject] = useState<ProjectSelection | null>(
+    null,
+  );
   const [mailerCostConfig, setMailerCostConfig] = useState<MailerCostConfig>(() => ({
     ...DEFAULT_MAILER_COST_CONFIG,
   }));
@@ -387,7 +395,9 @@ function MailerBoxCalculatorForm() {
           };
         });
 
-        setEditCalculation(editMetaFromSaved(calc));
+        const meta = editMetaFromSaved(calc);
+        setEditCalculation(meta);
+        setLinkedProject(meta.project);
         setLoadingEdit(false);
       })
       .catch(() => {
@@ -417,6 +427,22 @@ function MailerBoxCalculatorForm() {
     setOpenHeightRaw((v) => convertField(v));
     setFoldInput(formatForInput(fromMm(foldAllowanceMm, next), next));
     setUnit(next);
+  }
+
+  function applyLinkedProject(sel: ProjectSelection | null) {
+    setLinkedProject(sel);
+    if (!sel) return;
+    if (sel.clientName) setClientName(sel.clientName);
+    const parsed = parseProjectSize(sel.sizeText);
+    if (!parsed) return;
+    setUnit(parsed.unit);
+    setLength(formatForInput(parsed.length, parsed.unit));
+    setWidth(formatForInput(parsed.width, parsed.unit));
+    setHeight(formatForInput(parsed.height, parsed.unit));
+    setFoldInput(
+      formatForInput(fromMm(foldAllowanceMm, parsed.unit), parsed.unit),
+    );
+    setTouched({ length: true, width: true, height: true });
   }
 
   function updateFoldAllowance(raw: string) {
@@ -649,6 +675,7 @@ function MailerBoxCalculatorForm() {
     setProfitRatioRaw("1.5");
     setExtraRaw("");
     setClientName("");
+    setLinkedProject(null);
     setMailerCostConfig({ ...DEFAULT_MAILER_COST_CONFIG });
     setMaterialType("cardboard");
     setLaminationSides(2);
@@ -766,20 +793,36 @@ function MailerBoxCalculatorForm() {
             Closed Box Dimensions & Cost Settings
           </h2>
 
-          <div className="mb-4">
-            <label className="block text-xs font-medium text-gray-400 mb-1.5">
-              Client name
-            </label>
-            <input
-              type="text"
-              value={clientName}
-              onChange={(e) => setClientName(e.target.value)}
-              placeholder="e.g. Acme Packaging Co."
-              className={inputCls(false)}
-            />
-            <p className="mt-1 text-[11px] text-gray-600">
-              Included on the PNG quote export
-            </p>
+          <div className="mb-4 space-y-4">
+            <div>
+              <label className="block text-xs font-medium text-gray-400 mb-1.5">
+                Client / project
+              </label>
+              <ProjectPicker
+                value={linkedProject}
+                onChange={applyLinkedProject}
+                placeholder="Select project to fill size…"
+                disabled={Boolean(editCalculation)}
+              />
+              <p className="mt-1 text-[11px] text-gray-600">
+                Selecting a project fills client name and L×W×H from project size
+              </p>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-400 mb-1.5">
+                Client name
+              </label>
+              <input
+                type="text"
+                value={clientName}
+                onChange={(e) => setClientName(e.target.value)}
+                placeholder="e.g. Acme Packaging Co."
+                className={inputCls(false)}
+              />
+              <p className="mt-1 text-[11px] text-gray-600">
+                Included on the PNG quote export
+              </p>
+            </div>
           </div>
 
           {/* Top row: Unit, Material, Lamination, USD Rate */}
@@ -1492,6 +1535,7 @@ function MailerBoxCalculatorForm() {
         <SaveToProjectModal
           type="MAILER_BOX"
           editCalculation={editCalculation}
+          defaultProject={linkedProject}
           snapshot={{
             ...buildCalculationCore(costResult, {
               quantity: quantity!,

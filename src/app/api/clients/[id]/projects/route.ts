@@ -15,6 +15,7 @@ const CreateProjectSchema = z.object({
   startDate: z.string().optional().or(z.literal("")),
   deadline: z.string().optional().or(z.literal("")),
   shippingAddress: z.string().max(2000).optional().or(z.literal("")),
+  sizeText: z.string().max(500).optional().or(z.literal("")),
   requirements: z.array(z.string().min(1)).default([]),
   notes: z.string().max(3000).optional().or(z.literal("")),
 });
@@ -67,6 +68,7 @@ export async function POST(
       startDate,
       deadline,
       shippingAddress,
+      sizeText,
       requirements,
       notes,
     } = parsed.data;
@@ -82,6 +84,7 @@ export async function POST(
         startDate: startDate ? new Date(startDate) : null,
         deadline: deadline ? new Date(deadline) : null,
         shippingAddress: shippingAddress?.trim() || null,
+        sizeText: sizeText?.trim() || null,
         requirements: requirements.filter((r) => r.trim().length > 0),
         notes: notes?.trim() || null,
         createdAt,

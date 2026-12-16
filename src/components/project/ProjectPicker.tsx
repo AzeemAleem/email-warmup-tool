@@ -8,6 +8,7 @@ import {
   ChevronDownIcon,
 } from "@heroicons/react/24/outline";
 import { clsx } from "clsx";
+import { resolveProjectSize } from "@/lib/projectSize";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -15,6 +16,8 @@ export interface PickerProject {
   id: string;
   name: string;
   status: string;
+  sizeText?: string | null;
+  requirements?: string[] | unknown;
 }
 
 export interface PickerClient {
@@ -33,6 +36,8 @@ export interface ProjectSelection {
   clientPhone: string | null;
   projectId: string;
   projectName: string;
+  /** Box size for quotation / invoice Size field */
+  sizeText: string | null;
 }
 
 /** Prefer email; fall back to phone for invoice / contact line. */
@@ -128,6 +133,8 @@ export function ProjectPicker({
   }, [clients, search]);
 
   function selectProject(client: PickerClient, project: PickerProject) {
+    const size =
+      resolveProjectSize(project.sizeText, project.requirements) || null;
     onChange({
       clientId: client.id,
       clientName: client.name,
@@ -135,6 +142,7 @@ export function ProjectPicker({
       clientPhone: client.phone ?? null,
       projectId: project.id,
       projectName: project.name,
+      sizeText: size,
     });
     setOpen(false);
     setSearch("");

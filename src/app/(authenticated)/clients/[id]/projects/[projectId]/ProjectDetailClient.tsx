@@ -6,6 +6,8 @@ import Link from "next/link";
 import { ProjectHistory } from "@/components/project/ProjectHistory";
 import { DealTypeBadge } from "@/components/project/DealTypeBadge";
 import { FollowUpControls } from "@/components/project/FollowUpControls";
+import { ProjectSizeInput } from "@/components/project/ProjectSizeInput";
+import { formatProjectSizeFromParts, parseProjectSize } from "@/lib/projectSize";
 import {
   PencilSquareIcon,
   TrashIcon,
@@ -30,6 +32,7 @@ export interface ProjectDetail {
   startDate: string | null;
   deadline: string | null;
   shippingAddress: string | null;
+  sizeText: string | null;
   requirements: string[];
   notes: string | null;
   followUpStatus: string;
@@ -236,6 +239,7 @@ export function ProjectDetailClient({ initial }: { initial: ProjectDetail }) {
   const [editStartDate, setEditStartDate] = useState(project.startDate ? project.startDate.split("T")[0] : "");
   const [editDeadline, setEditDeadline] = useState(project.deadline ? project.deadline.split("T")[0] : "");
   const [editShippingAddress, setEditShippingAddress] = useState(project.shippingAddress ?? "");
+  const [editSizeText, setEditSizeText] = useState(project.sizeText ?? "");
   const [editNotes, setEditNotes] = useState(project.notes ?? "");
   const [editReqs, setEditReqs] = useState<string[]>(project.requirements);
 
@@ -253,6 +257,7 @@ export function ProjectDetailClient({ initial }: { initial: ProjectDetail }) {
     setEditStartDate(project.startDate ? project.startDate.split("T")[0] : "");
     setEditDeadline(project.deadline ? project.deadline.split("T")[0] : "");
     setEditShippingAddress(project.shippingAddress ?? "");
+    setEditSizeText(project.sizeText ?? "");
     setEditNotes(project.notes ?? "");
     setEditReqs(project.requirements);
     setSaveError(undefined);
@@ -280,6 +285,7 @@ export function ProjectDetailClient({ initial }: { initial: ProjectDetail }) {
             startDate: editStartDate || undefined,
             deadline: editDeadline || undefined,
             shippingAddress: editShippingAddress.trim() || "",
+            sizeText: editSizeText.trim() || "",
             notes: editNotes.trim() || undefined,
             requirements: editReqs,
           }),
@@ -297,6 +303,7 @@ export function ProjectDetailClient({ initial }: { initial: ProjectDetail }) {
         clientName: project.clientName,
         dealType: raw.dealType ?? "QUOTATION",
         shippingAddress: raw.shippingAddress ?? null,
+        sizeText: raw.sizeText ?? null,
         requirements: Array.isArray(raw.requirements) ? raw.requirements : [],
         followUpStatus: raw.followUpStatus ?? project.followUpStatus,
         followUpStep: raw.followUpStep ?? project.followUpStep,
@@ -540,6 +547,31 @@ export function ProjectDetailClient({ initial }: { initial: ProjectDetail }) {
               <span className="rounded-full bg-gray-800 px-2 py-0.5 text-[11px] text-gray-400">
                 {project.requirements.length}
               </span>
+            )}
+          </div>
+
+          {/* Size — structured L×W×H + unit; auto-fills invoice / quotation */}
+          <div className="rounded-lg border border-gray-800 bg-gray-900/40 px-3 py-3 space-y-1.5">
+            <label className="block text-xs font-medium text-gray-400">
+              Size{" "}
+              <span className="text-gray-600 font-normal">
+                (L × W × H — fills invoice / quotation when this project is selected)
+              </span>
+            </label>
+            {editing ? (
+              <ProjectSizeInput
+                value={editSizeText}
+                onChange={setEditSizeText}
+              />
+            ) : project.sizeText ? (
+              <p className="text-sm text-foreground tabular-nums">
+                {formatProjectSizeFromParts(parseProjectSize(project.sizeText)) ??
+                  project.sizeText}
+              </p>
+            ) : (
+              <p className="text-sm text-gray-600 italic">
+                No size set yet. Click Edit to add L × W × H and a unit.
+              </p>
             )}
           </div>
 

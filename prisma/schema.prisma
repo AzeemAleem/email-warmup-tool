@@ -107,6 +107,8 @@ model Client {
   name      String
   email     String?
   phone     String?
+  /// Company / org name (e.g. Sendoso). Often derived from work email domain.
+  company   String?
   /// Free-form notes about how this client communicates, preferences, etc.
   notes     String?
   createdAt DateTime  @default(now())
@@ -115,6 +117,7 @@ model Client {
   projects  Project[]
 
   @@index([name])
+  @@index([company])
   @@index([createdAt])
 }
 
@@ -135,6 +138,8 @@ model Project {
   deadline     DateTime?
   /// Ship-to address for this project
   shippingAddress String?
+  /// Box / product size for quotations & invoices (e.g. 12" × 9" × 3" inches)
+  sizeText     String?
   /// Bullet-point requirements stored as a JSON string[]
   requirements Json          @default("[]")
   /// Additional notes / context for this project

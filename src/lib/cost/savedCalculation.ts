@@ -54,6 +54,7 @@ export function editMetaFromSaved(
     clientPhone: calc.project.client.phone ?? null,
     projectId: calc.project.id,
     projectName: calc.project.name,
+    sizeText: null,
   };
   return {
     id: calc.id,

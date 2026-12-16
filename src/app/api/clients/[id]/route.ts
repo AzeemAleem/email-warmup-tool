@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAuth } from "@/lib/session";
+import { resolveClientCompany } from "@/lib/clientCompany";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +11,7 @@ const UpdateClientSchema = z.object({
   name: z.string().min(1).max(200).optional(),
   email: z.string().email().optional().or(z.literal("")),
   phone: z.string().max(50).optional().or(z.literal("")),
+  company: z.string().max(200).optional().or(z.literal("")),
   notes: z.string().max(2000).optional().or(z.literal("")),
 });
 
@@ -55,13 +57,27 @@ export async function PATCH(
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
-    const { name, email, phone, notes } = parsed.data;
+    const { name, email, phone, company, notes } = parsed.data;
+    const nextEmail =
+      email !== undefined ? email.trim() || null : existing.email;
+    const companyProvided = company !== undefined;
+    const nextCompany = companyProvided
+      ? resolveClientCompany({
+          company,
+          email: nextEmail,
+          explicitCompany: true,
+        })
+      : email !== undefined && !existing.company
+        ? resolveClientCompany({ email: nextEmail })
+        : undefined;
+
     const updated = await prisma.client.update({
       where: { id: params.id },
       data: {
         ...(name !== undefined ? { name: name.trim() } : {}),
-        ...(email !== undefined ? { email: email.trim() || null } : {}),
+        ...(email !== undefined ? { email: nextEmail } : {}),
         ...(phone !== undefined ? { phone: phone.trim() || null } : {}),
+        ...(nextCompany !== undefined ? { company: nextCompany } : {}),
         ...(notes !== undefined ? { notes: notes.trim() || null } : {}),
       },
     });

@@ -16,9 +16,11 @@ import {
   ClockIcon,
   PauseCircleIcon,
   NoSymbolIcon,
+  BuildingOffice2Icon,
 } from "@heroicons/react/24/outline";
 import { clsx } from "clsx";
 import { DealTypeBadge, ClientDealBadge } from "@/components/project/DealTypeBadge";
+import { companyFromEmail } from "@/lib/clientCompany";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -43,6 +45,7 @@ export interface ClientDetail {
   name: string;
   email: string | null;
   phone: string | null;
+  company: string | null;
   notes: string | null;
   createdAt: string;
   updatedAt: string;
@@ -189,7 +192,13 @@ function EditClientForm({
   error,
 }: {
   client: ClientDetail;
-  onSave: (d: { name: string; email: string; phone: string; notes: string }) => void;
+  onSave: (d: {
+    name: string;
+    email: string;
+    phone: string;
+    company: string;
+    notes: string;
+  }) => void;
   onCancel: () => void;
   saving: boolean;
   error?: string;
@@ -197,7 +206,16 @@ function EditClientForm({
   const [name, setName] = useState(client.name);
   const [email, setEmail] = useState(client.email ?? "");
   const [phone, setPhone] = useState(client.phone ?? "");
+  const [company, setCompany] = useState(client.company ?? "");
+  const [companyTouched, setCompanyTouched] = useState(Boolean(client.company));
   const [notes, setNotes] = useState(client.notes ?? "");
+
+  function handleEmail(v: string) {
+    setEmail(v);
+    if (!companyTouched) {
+      setCompany(companyFromEmail(v) ?? "");
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -211,12 +229,22 @@ function EditClientForm({
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Email">
-          <Input type="email" value={email} onChange={setEmail} placeholder="email@example.com" />
+          <Input type="email" value={email} onChange={handleEmail} placeholder="email@example.com" />
         </Field>
         <Field label="Phone">
           <Input value={phone} onChange={setPhone} placeholder="+92 300 …" />
         </Field>
       </div>
+      <Field label="Company">
+        <Input
+          value={company}
+          onChange={(v) => {
+            setCompanyTouched(true);
+            setCompany(v);
+          }}
+          placeholder="e.g. Sendoso"
+        />
+      </Field>
       <Field label="Notes">
         <Textarea value={notes} onChange={setNotes} placeholder="Communication preferences, key context…" rows={3} />
       </Field>
@@ -229,7 +257,7 @@ function EditClientForm({
           Cancel
         </button>
         <button
-          onClick={() => onSave({ name, email, phone, notes })}
+          onClick={() => onSave({ name, email, phone, company, notes })}
           disabled={saving || !name.trim()}
           className="px-4 py-2 rounded-lg text-sm font-semibold bg-pacify-gold text-pacify-black hover:bg-pacify-gold/90 transition-colors disabled:opacity-50"
         >
@@ -526,7 +554,13 @@ export function ClientDetailClient({ initial }: { initial: ClientDetail }) {
   const [, startTransition] = useTransition();
 
   // ── Client update ──
-  async function handleUpdateClient(data: { name: string; email: string; phone: string; notes: string }) {
+  async function handleUpdateClient(data: {
+    name: string;
+    email: string;
+    phone: string;
+    company: string;
+    notes: string;
+  }) {
     setSaving(true);
     setFormError(undefined);
     try {
@@ -537,6 +571,7 @@ export function ClientDetailClient({ initial }: { initial: ClientDetail }) {
           name: data.name,
           email: data.email || undefined,
           phone: data.phone || undefined,
+          company: data.company,
           notes: data.notes || undefined,
         }),
       });
@@ -689,6 +724,12 @@ export function ClientDetailClient({ initial }: { initial: ClientDetail }) {
               />
             </div>
             <div className="flex flex-wrap gap-4 text-sm text-gray-400">
+              {client.company && (
+                <span className="flex items-center gap-1.5 text-pacify-gold/90">
+                  <BuildingOffice2Icon className="h-4 w-4 text-pacify-gold/70" />
+                  {client.company}
+                </span>
+              )}
               {client.email && (
                 <span className="flex items-center gap-1.5">
                   <EnvelopeIcon className="h-4 w-4 text-gray-500" />

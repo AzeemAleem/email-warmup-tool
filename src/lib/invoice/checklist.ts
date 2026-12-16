@@ -21,6 +21,7 @@ export const INVOICE_CHECKLIST_GROUPS: InvoiceChecklistGroup[] = [
     label: "Box Style & Structure",
     items: [
       { id: "locking", label: "Self-locking mailer", boldPrefix: "Structure:", text: "Custom self-locking design for convenient handling and secure closure" },
+      { id: "tuckbox", label: "Tuck box", boldPrefix: "Structure:", text: "Custom tuck-end carton with secure tuck-flap closure" },
       { id: "bookstyle", label: "Book-style rigid box", boldPrefix: "Structure:", text: "Premium book-style magnetic rigid presentation box" },
       { id: "collapse", label: "Collapsible rigid box", boldPrefix: "Structure:", text: "Collapsible magnetic book-style rigid presentation box" },
       { id: "flapbox", label: "Magnetic flap closure box", boldPrefix: "Structure:", text: "Premium rigid box with magnetic flap closure" },
