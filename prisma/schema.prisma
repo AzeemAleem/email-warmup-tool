@@ -140,6 +140,10 @@ model Project {
   shippingAddress String?
   /// Box / product size for quotations & invoices (e.g. 12" × 9" × 3" inches)
   sizeText     String?
+  /// Printing sides for quotes / invoices: ONE | TWO (null = not set)
+  printSides   String?
+  /// Unit quantities for multi-price quotes (JSON number[], first = primary)
+  quantities   Json          @default("[]")
   /// Bullet-point requirements stored as a JSON string[]
   requirements Json          @default("[]")
   /// Additional notes / context for this project

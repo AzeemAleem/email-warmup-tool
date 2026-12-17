@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { requireAuth } from "@/lib/session";
 import { z } from "zod";
 import { computeNextFollowUpOn } from "@/lib/followUp/schedule";
+import { normalizeProjectQuantities } from "@/lib/projectQuantities";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -16,6 +17,8 @@ const UpdateProjectSchema = z.object({
   deadline: z.string().optional().or(z.literal("")),
   shippingAddress: z.string().max(2000).optional().or(z.literal("")),
   sizeText: z.string().max(500).optional().or(z.literal("")),
+  printSides: z.enum(["ONE", "TWO"]).nullable().optional(),
+  quantities: z.array(z.number().int().positive()).max(20).optional(),
   requirements: z.array(z.string()).optional(),
   notes: z.string().max(3000).optional().or(z.literal("")),
 });
@@ -71,6 +74,8 @@ export async function PATCH(
       deadline,
       shippingAddress,
       sizeText,
+      printSides,
+      quantities,
       requirements,
       notes,
     } = parsed.data;
@@ -110,6 +115,10 @@ export async function PATCH(
           : {}),
         ...(sizeText !== undefined
           ? { sizeText: sizeText.trim() || null }
+          : {}),
+        ...(printSides !== undefined ? { printSides } : {}),
+        ...(quantities !== undefined
+          ? { quantities: normalizeProjectQuantities(quantities) }
           : {}),
         ...(requirements !== undefined
           ? { requirements: requirements.filter((r) => r.trim().length > 0) }

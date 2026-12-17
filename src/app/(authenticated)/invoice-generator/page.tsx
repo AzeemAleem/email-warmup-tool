@@ -8,6 +8,16 @@ import {
 } from "@/components/project/ProjectPicker";
 import { ProjectSizeInput } from "@/components/project/ProjectSizeInput";
 import { formatProjectSize } from "@/lib/projectSize";
+import {
+  applyInvoicePrintingCheck,
+  normalizeProjectPrintSides,
+} from "@/lib/projectPrintSides";
+import {
+  firstProjectQuantity,
+  formatProjectQuantity,
+  normalizeProjectQuantities,
+} from "@/lib/projectQuantities";
+import { ProjectQuantityOptions } from "@/components/project/ProjectQuantitiesInput";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -437,6 +447,8 @@ function InvoiceGeneratorForm() {
           name: string;
           clientId: string;
           sizeText?: string | null;
+          printSides?: string | null;
+          quantities?: unknown;
           client: {
             id: string;
             name: string;
@@ -448,6 +460,13 @@ function InvoiceGeneratorForm() {
       applyPayload(data.payload);
       setSavedId(data.id);
       if (data.project) {
+        const projectPrintSides = normalizeProjectPrintSides(
+          data.project.printSides,
+        );
+        const projectQuantities = normalizeProjectQuantities(
+          data.project.quantities,
+        );
+        const projectPrimaryQty = firstProjectQuantity(projectQuantities);
         setLinkedProject({
           clientId: data.project.clientId,
           clientName: data.project.client.name,
@@ -456,6 +475,10 @@ function InvoiceGeneratorForm() {
           projectId: data.project.id,
           projectName: data.project.name,
           sizeText: data.project.sizeText ?? null,
+          printSides: projectPrintSides,
+          quantities: projectQuantities,
+          primaryQuantity: projectPrimaryQty,
+          requirements: [],
         });
         // Prefer email; if missing, put phone into the contact field on the invoice
         const contact = clientContactLine(
@@ -470,6 +493,18 @@ function InvoiceGeneratorForm() {
           !data.payload.sizeText?.trim()
         ) {
           setSizeText(data.project.sizeText.trim());
+        }
+        // Only fill printing checklist from project when payload didn't already pick one
+        const payloadHasPrinting =
+          data.payload.checkedIds?.includes("extonly") ||
+          data.payload.checkedIds?.includes("both");
+        if (projectPrintSides && !payloadHasPrinting) {
+          setChecked((prev) =>
+            applyInvoicePrintingCheck(prev, projectPrintSides),
+          );
+        }
+        if (projectPrimaryQty != null && !data.payload.qtyRaw?.trim()) {
+          setQtyRaw(formatProjectQuantity(projectPrimaryQty));
         }
       } else {
         setLinkedProject(null);
@@ -609,6 +644,14 @@ function InvoiceGeneratorForm() {
                 );
                 if (sel.sizeText?.trim()) {
                   setSizeText(sel.sizeText.trim());
+                }
+                if (sel.printSides) {
+                  setChecked((prev) =>
+                    applyInvoicePrintingCheck(prev, sel.printSides),
+                  );
+                }
+                if (sel.primaryQuantity != null) {
+                  setQtyRaw(formatProjectQuantity(sel.primaryQuantity));
                 }
               }
             }}
@@ -794,6 +837,13 @@ function InvoiceGeneratorForm() {
                 <input type="number" inputMode="numeric" min="1" step="1"
                   value={qtyRaw} onChange={(e) => setQtyRaw(e.target.value)}
                   placeholder="e.g. 500" className={inputCls} />
+                {linkedProject && linkedProject.quantities.length > 1 && (
+                  <ProjectQuantityOptions
+                    quantities={linkedProject.quantities}
+                    active={qtyRaw}
+                    onSelect={(q) => setQtyRaw(formatProjectQuantity(q))}
+                  />
+                )}
               </div>
               <div>
                 <label className="block text-xs text-gray-400 mb-1.5">

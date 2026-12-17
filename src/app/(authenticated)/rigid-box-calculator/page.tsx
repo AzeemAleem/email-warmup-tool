@@ -36,6 +36,10 @@ import {
   type ProjectSelection,
 } from "@/components/project/ProjectPicker";
 import { parseProjectSize } from "@/lib/projectSize";
+import { toRigidPrintSides } from "@/lib/projectPrintSides";
+import { formatProjectQuantity } from "@/lib/projectQuantities";
+import { ProjectQuantityOptions } from "@/components/project/ProjectQuantitiesInput";
+import { ProjectRequirementsPanel } from "@/components/project/ProjectRequirementsPanel";
 import { buildCalculationCore } from "@/lib/cost/calculationSnapshot";
 import {
   editMetaFromSaved,
@@ -516,6 +520,13 @@ function RigidBoxCalculatorForm() {
     setLinkedProject(sel);
     if (!sel) return;
     if (sel.clientName) setClientName(sel.clientName);
+    if (sel.printSides) {
+      setPrintSides(toRigidPrintSides(sel.printSides));
+    }
+    if (sel.primaryQuantity != null) {
+      setQuantityRaw(formatProjectQuantity(sel.primaryQuantity));
+      setQuantityTouched(true);
+    }
     const parsed = parseProjectSize(sel.sizeText);
     if (!parsed) return;
     setUnit(parsed.unit);
@@ -916,6 +927,10 @@ function RigidBoxCalculatorForm() {
     H != null;
 
   return (
+    <div className="space-y-4">
+      {linkedProject && (
+        <ProjectRequirementsPanel project={linkedProject} sticky />
+      )}
     <div
       className={clsx(
         // items-stretch (default) so the aside is as tall as the left column —
@@ -968,7 +983,8 @@ function RigidBoxCalculatorForm() {
               disabled={Boolean(editCalculation)}
             />
             <p className="mt-1 text-[11px] text-gray-600">
-              Selecting a project fills client name and L×W×H from project size
+              Selecting a project fills client name and L×W×H from project size.
+              Requirements stay pinned at the top while you quote.
             </p>
           </div>
           <div>
@@ -1283,6 +1299,16 @@ function RigidBoxCalculatorForm() {
               onBlur={() => setQuantityTouched(true)}
               className={inputCls(!!errors.quantity)}
             />
+            {linkedProject && linkedProject.quantities.length > 1 && (
+              <ProjectQuantityOptions
+                quantities={linkedProject.quantities}
+                active={quantityRaw}
+                onSelect={(q) => {
+                  setQuantityRaw(formatProjectQuantity(q));
+                  setQuantityTouched(true);
+                }}
+              />
+            )}
             {errors.quantity ? (
               <p className="mt-1 text-xs text-red-400">{errors.quantity}</p>
             ) : (
@@ -1840,6 +1866,7 @@ function RigidBoxCalculatorForm() {
           onClose={() => setShowSaveModal(false)}
         />
       )}
+    </div>
     </div>
   );
 }

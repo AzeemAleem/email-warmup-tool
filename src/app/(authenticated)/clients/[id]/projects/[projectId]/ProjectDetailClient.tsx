@@ -7,7 +7,14 @@ import { ProjectHistory } from "@/components/project/ProjectHistory";
 import { DealTypeBadge } from "@/components/project/DealTypeBadge";
 import { FollowUpControls } from "@/components/project/FollowUpControls";
 import { ProjectSizeInput } from "@/components/project/ProjectSizeInput";
+import { ProjectQuantitiesInput } from "@/components/project/ProjectQuantitiesInput";
 import { formatProjectSizeFromParts, parseProjectSize } from "@/lib/projectSize";
+import {
+  normalizeProjectPrintSides,
+  projectPrintSidesLabel,
+  type ProjectPrintSides,
+} from "@/lib/projectPrintSides";
+import { normalizeProjectQuantities } from "@/lib/projectQuantities";
 import {
   PencilSquareIcon,
   TrashIcon,
@@ -33,6 +40,8 @@ export interface ProjectDetail {
   deadline: string | null;
   shippingAddress: string | null;
   sizeText: string | null;
+  printSides: string | null;
+  quantities: number[];
   requirements: string[];
   notes: string | null;
   followUpStatus: string;
@@ -240,6 +249,12 @@ export function ProjectDetailClient({ initial }: { initial: ProjectDetail }) {
   const [editDeadline, setEditDeadline] = useState(project.deadline ? project.deadline.split("T")[0] : "");
   const [editShippingAddress, setEditShippingAddress] = useState(project.shippingAddress ?? "");
   const [editSizeText, setEditSizeText] = useState(project.sizeText ?? "");
+  const [editPrintSides, setEditPrintSides] = useState<ProjectPrintSides | null>(
+    () => normalizeProjectPrintSides(project.printSides),
+  );
+  const [editQuantities, setEditQuantities] = useState<number[]>(() =>
+    normalizeProjectQuantities(project.quantities),
+  );
   const [editNotes, setEditNotes] = useState(project.notes ?? "");
   const [editReqs, setEditReqs] = useState<string[]>(project.requirements);
 
@@ -258,6 +273,8 @@ export function ProjectDetailClient({ initial }: { initial: ProjectDetail }) {
     setEditDeadline(project.deadline ? project.deadline.split("T")[0] : "");
     setEditShippingAddress(project.shippingAddress ?? "");
     setEditSizeText(project.sizeText ?? "");
+    setEditPrintSides(normalizeProjectPrintSides(project.printSides));
+    setEditQuantities(normalizeProjectQuantities(project.quantities));
     setEditNotes(project.notes ?? "");
     setEditReqs(project.requirements);
     setSaveError(undefined);
@@ -286,6 +303,8 @@ export function ProjectDetailClient({ initial }: { initial: ProjectDetail }) {
             deadline: editDeadline || undefined,
             shippingAddress: editShippingAddress.trim() || "",
             sizeText: editSizeText.trim() || "",
+            printSides: editPrintSides,
+            quantities: editQuantities,
             notes: editNotes.trim() || undefined,
             requirements: editReqs,
           }),
@@ -304,6 +323,8 @@ export function ProjectDetailClient({ initial }: { initial: ProjectDetail }) {
         dealType: raw.dealType ?? "QUOTATION",
         shippingAddress: raw.shippingAddress ?? null,
         sizeText: raw.sizeText ?? null,
+        printSides: raw.printSides ?? null,
+        quantities: normalizeProjectQuantities(raw.quantities),
         requirements: Array.isArray(raw.requirements) ? raw.requirements : [],
         followUpStatus: raw.followUpStatus ?? project.followUpStatus,
         followUpStep: raw.followUpStep ?? project.followUpStep,
@@ -571,6 +592,104 @@ export function ProjectDetailClient({ initial }: { initial: ProjectDetail }) {
             ) : (
               <p className="text-sm text-gray-600 italic">
                 No size set yet. Click Edit to add L × W × H and a unit.
+              </p>
+            )}
+          </div>
+
+          {/* Printing sides — one / two; fills quotation + invoice printing bullets */}
+          <div className="rounded-lg border border-gray-800 bg-gray-900/40 px-3 py-3 space-y-1.5">
+            <label className="block text-xs font-medium text-gray-400">
+              Printing{" "}
+              <span className="text-gray-600 font-normal">
+                (one or two side — fills quotation print sides and invoice Exterior only / Exterior &amp; interior)
+              </span>
+            </label>
+            {editing ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {(
+                  [
+                    { value: "ONE" as const, label: "One side" },
+                    { value: "TWO" as const, label: "Two side" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() =>
+                      setEditPrintSides((cur) =>
+                        cur === opt.value ? null : opt.value,
+                      )
+                    }
+                    className={clsx(
+                      "px-3 py-1.5 rounded-md text-sm font-medium border transition-colors",
+                      editPrintSides === opt.value
+                        ? "seg-selected border-pacify-gold/40"
+                        : "border-gray-700 bg-gray-800 text-gray-400 hover:text-gray-200 hover:border-gray-600",
+                    )}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+                {editPrintSides && (
+                  <button
+                    type="button"
+                    onClick={() => setEditPrintSides(null)}
+                    className="text-xs text-gray-500 hover:text-gray-300"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+            ) : normalizeProjectPrintSides(project.printSides) ? (
+              <p className="text-sm text-foreground">
+                {projectPrintSidesLabel(
+                  normalizeProjectPrintSides(project.printSides),
+                )}
+              </p>
+            ) : (
+              <p className="text-sm text-gray-600 italic">
+                No printing sides set. Click Edit to choose one or two side.
+              </p>
+            )}
+          </div>
+
+          {/* Unit quantities — first auto-fills quote / invoice */}
+          <div className="rounded-lg border border-gray-800 bg-gray-900/40 px-3 py-3 space-y-1.5">
+            <label className="block text-xs font-medium text-gray-400">
+              Units quantity{" "}
+              <span className="text-gray-600 font-normal">
+                (add multiple for multi-price quotes — first fills quotation &amp; invoice)
+              </span>
+            </label>
+            {editing ? (
+              <ProjectQuantitiesInput
+                value={editQuantities}
+                onChange={setEditQuantities}
+              />
+            ) : normalizeProjectQuantities(project.quantities).length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {normalizeProjectQuantities(project.quantities).map((q, i) => (
+                  <span
+                    key={`${q}-${i}`}
+                    className={clsx(
+                      "inline-flex items-center gap-1 rounded-md border px-2 py-1 text-sm tabular-nums",
+                      i === 0
+                        ? "border-pacify-gold/40 bg-pacify-forest/30 text-pacify-gold"
+                        : "border-gray-700 bg-gray-800 text-gray-300",
+                    )}
+                  >
+                    {q.toLocaleString("en-US")}
+                    {i === 0 && (
+                      <span className="text-[9px] uppercase tracking-wide text-pacify-gold/70">
+                        primary
+                      </span>
+                    )}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-gray-600 italic">
+                No quantities set. Click Edit to add one or more unit quantities.
               </p>
             )}
           </div>

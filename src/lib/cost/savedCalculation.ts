@@ -55,6 +55,10 @@ export function editMetaFromSaved(
     projectId: calc.project.id,
     projectName: calc.project.name,
     sizeText: null,
+    printSides: null,
+    quantities: [],
+    primaryQuantity: null,
+    requirements: [],
   };
   return {
     id: calc.id,

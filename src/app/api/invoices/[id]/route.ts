@@ -78,6 +78,8 @@ export async function GET(
             name: true,
             clientId: true,
             sizeText: true,
+            printSides: true,
+            quantities: true,
             client: { select: { id: true, name: true, email: true, phone: true } },
           },
         },

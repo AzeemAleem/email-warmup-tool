@@ -29,6 +29,8 @@ export async function GET() {
             status: true,
             dealType: true,
             sizeText: true,
+            printSides: true,
+            quantities: true,
             requirements: true,
           },
         },

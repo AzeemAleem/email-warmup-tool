@@ -9,6 +9,14 @@ import {
 } from "@heroicons/react/24/outline";
 import { clsx } from "clsx";
 import { resolveProjectSize } from "@/lib/projectSize";
+import {
+  normalizeProjectPrintSides,
+  type ProjectPrintSides,
+} from "@/lib/projectPrintSides";
+import {
+  firstProjectQuantity,
+  normalizeProjectQuantities,
+} from "@/lib/projectQuantities";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -17,6 +25,10 @@ export interface PickerProject {
   name: string;
   status: string;
   sizeText?: string | null;
+  /** ONE | TWO — printing sides for quote / invoice auto-fill */
+  printSides?: string | null;
+  /** Unit quantities (number[]); first auto-fills quote / invoice */
+  quantities?: number[] | unknown;
   requirements?: string[] | unknown;
 }
 
@@ -38,6 +50,21 @@ export interface ProjectSelection {
   projectName: string;
   /** Box size for quotation / invoice Size field */
   sizeText: string | null;
+  /** Printing sides for quotation / invoice checklist */
+  printSides: ProjectPrintSides | null;
+  /** All unit quantities; first is primary for auto-fill */
+  quantities: number[];
+  /** Convenience: first quantity for auto-fill (or null) */
+  primaryQuantity: number | null;
+  /** Free-form requirement bullets from the project */
+  requirements: string[];
+}
+
+function normalizeRequirements(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((r) => (typeof r === "string" ? r.trim() : String(r ?? "").trim()))
+    .filter((r) => r.length > 0);
 }
 
 /** Prefer email; fall back to phone for invoice / contact line. */
@@ -135,6 +162,7 @@ export function ProjectPicker({
   function selectProject(client: PickerClient, project: PickerProject) {
     const size =
       resolveProjectSize(project.sizeText, project.requirements) || null;
+    const quantities = normalizeProjectQuantities(project.quantities);
     onChange({
       clientId: client.id,
       clientName: client.name,
@@ -143,6 +171,10 @@ export function ProjectPicker({
       projectId: project.id,
       projectName: project.name,
       sizeText: size,
+      printSides: normalizeProjectPrintSides(project.printSides),
+      quantities,
+      primaryQuantity: firstProjectQuantity(quantities),
+      requirements: normalizeRequirements(project.requirements),
     });
     setOpen(false);
     setSearch("");

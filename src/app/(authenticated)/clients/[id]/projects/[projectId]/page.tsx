@@ -41,6 +41,13 @@ export default async function ProjectDetailPage({
     deadline: project.deadline ? project.deadline.toISOString() : null,
     shippingAddress: project.shippingAddress ?? null,
     sizeText: project.sizeText ?? null,
+    printSides: project.printSides ?? null,
+    quantities: Array.isArray(project.quantities)
+      ? (project.quantities as unknown[])
+          .map((n) => Number(n))
+          .filter((n) => Number.isFinite(n) && n >= 1)
+          .map((n) => Math.floor(n))
+      : [],
     requirements: Array.isArray(project.requirements)
       ? (project.requirements as string[])
       : [],
